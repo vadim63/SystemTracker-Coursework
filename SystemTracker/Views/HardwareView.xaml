@@ -1,0 +1,90 @@
+﻿<UserControl x:Class="SystemTracker.Views.HardwareView" xmlns:infra="clr-namespace:SystemTracker.Infrastructure" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Оборудование компьютера" Style="{StaticResource Title}"/>
+            <TextBlock Text="{Binding Message}" Foreground="{StaticResource WarnBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <CheckBox Content="Показывать снятые" IsChecked="{Binding ShowRemoved}" Foreground="{StaticResource TextBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                            <Button Content="Обновить" Style="{StaticResource GhostButton}" Command="{Binding LoadCommand}"/>
+                        </StackPanel>
+                        <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}" Height="300">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Тип" Binding="{Binding TypeTitle}" Width="150"/>
+                            <DataGridTextColumn Header="Производитель" Binding="{Binding VendorName}" Width="120"/>
+                            <DataGridTextColumn Header="Модель" Binding="{Binding Model}" Width="*"/>
+                            <DataGridTextColumn Header="Характеристики" Binding="{Binding Specification}" Width="170"/>
+                            <DataGridTextColumn Header="Серийный №" Binding="{Binding SerialNumber}" Width="120"/>
+                            <DataGridTextColumn Header="Установлено" Binding="{Binding InstalledText}" SortMemberPath="InstalledOn" Width="95"/>
+                            <DataGridTextColumn Header="Гарантия до" Binding="{Binding WarrantyText}" SortMemberPath="WarrantyUntil" Width="95"/>
+                            <DataGridTextColumn Header="Цена" Binding="{Binding PriceText}" SortMemberPath="PriceRub" Width="85"/>
+                            <DataGridTextColumn Header="Состояние" Binding="{Binding StatusText}" Width="100"/>
+                            <DataGridTextColumn Header="Заменено на" Binding="{Binding ReplacedByModel}" Width="130"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <WrapPanel Margin="0,10,0,0">
+                        <Button Content="Отметить неисправным" Style="{StaticResource DangerButton}" Command="{Binding MarkFaultyCommand}" Margin="0,0,8,6"/>
+                        <Button Content="Вернуть в работу" Style="{StaticResource GhostButton}" Command="{Binding MarkInstalledCommand}" Margin="0,0,8,6"/>
+                        <Button Content="Снять с компьютера" Style="{StaticResource GhostButton}" Command="{Binding MarkRemovedCommand}" Margin="0,0,8,6"/>
+                        <Button Content="Заменить выбранное на указанное в форме" Command="{Binding ReplaceCommand}" Margin="0,0,8,6"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <UniformGrid Columns="2">
+                <Border Style="{StaticResource Card}" Margin="0,0,10,12">
+                    <StackPanel>
+                        <TextBlock Text="Комплектующее (новое или устанавливаемое взамен)" Style="{StaticResource Muted}" Margin="0,0,0,8"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                                <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Тип" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding Types}" SelectedItem="{Binding FormType}" DisplayMemberPath="Title" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Row="1" Text="Производитель" VerticalAlignment="Center"/>
+                            <ComboBox Grid.Row="1" Grid.Column="1" IsEditable="True" ItemsSource="{Binding Vendors}" DisplayMemberPath="Title" TextSearch.TextPath="Title" Text="{Binding FormVendor, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Row="2" Text="Модель" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding FormModel, UpdateSourceTrigger=PropertyChanged}" MaxLength="150" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Row="3" Text="Серийный номер" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding FormSerial}" MaxLength="60" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Row="4" Text="Характеристики" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding FormSpec}" MaxLength="200" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Row="5" Text="Дата установки" VerticalAlignment="Center"/>
+                            <DatePicker Grid.Row="5" Grid.Column="1" SelectedDate="{Binding FormInstalledOn}" DisplayDateStart="{x:Static infra:DateLimits.FirstRecord}" DisplayDateEnd="{x:Static infra:DateLimits.Today}" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Row="6" Text="Гарантия до" VerticalAlignment="Center"/>
+                            <DatePicker Grid.Row="6" Grid.Column="1" SelectedDate="{Binding FormWarranty}" DisplayDateStart="{x:Static infra:DateLimits.FirstRecord}" DisplayDateEnd="{x:Static infra:DateLimits.Future}" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Row="7" Text="Цена, руб." VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="7" Grid.Column="1" Text="{Binding FormPrice}" infra:InputMask.Kind="decimal" MaxLength="12" Margin="0,0,0,6"/>
+                            <TextBlock Grid.Row="8" Text="Причина замены" VerticalAlignment="Center"/>
+                            <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding FormReason}" MaxLength="500" Margin="0,0,0,6"/>
+                            <Button Grid.Row="9" Grid.Column="1" Content="Добавить комплектующее" HorizontalAlignment="Left" Command="{Binding AddCommand}"/>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Гарантии: истёкшие и истекающие в ближайшие 90 дней" Style="{StaticResource Muted}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                        <DataGrid ItemsSource="{Binding Expiring}" Height="330">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Вид" Binding="{Binding Kind}" Width="80"/>
+                                <DataGridTextColumn Header="Объект" Binding="{Binding ObjectName}" Width="*"/>
+                                <DataGridTextColumn Header="Срок" Binding="{Binding ExpiresText}" SortMemberPath="ExpiresOn" Width="90"/>
+                                <DataGridTextColumn Header="Состояние" Binding="{Binding StateText}" SortMemberPath="DaysLeft" Width="150"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

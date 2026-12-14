@@ -1,0 +1,21 @@
+﻿<UserControl x:Class="SystemTracker.Views.NetworkView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:SystemTracker.Controls" xmlns:v="clr-namespace:SystemTracker.Views">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Сетевые соединения" Style="{StaticResource Title}"/>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+            <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" Width="300" Margin="0,0,10,0" ToolTip="Процесс, адрес, порт или PID"/>
+            <ComboBox ItemsSource="{Binding Protocols}" SelectedItem="{Binding Protocol}" Margin="0,0,14,0"/>
+            <CheckBox Content="Только установленные" IsChecked="{Binding OnlyEstablished}" VerticalAlignment="Center"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Style="{StaticResource Muted}" Margin="0,8,0,0"/>
+        <DataGrid ItemsSource="{Binding View}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Процесс" Binding="{Binding ProcessName}" Width="170"/>
+                <DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="70"/>
+                <DataGridTextColumn Header="Протокол" Binding="{Binding Protocol}" Width="90"/>
+                <DataGridTextColumn Header="Локальный адрес" Binding="{Binding Local}" SortMemberPath="LocalPort" Width="200"/>
+                <DataGridTextColumn Header="Удалённый адрес" Binding="{Binding Remote}" SortMemberPath="RemoteAddress" Width="220"/>
+                <DataGridTextColumn Header="Состояние" Binding="{Binding State}" Width="*"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

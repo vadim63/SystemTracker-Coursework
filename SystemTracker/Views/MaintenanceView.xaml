@@ -1,0 +1,60 @@
+﻿<UserControl x:Class="SystemTracker.Views.MaintenanceView" xmlns:infra="clr-namespace:SystemTracker.Infrastructure" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <TextBlock Text="Техническое обслуживание" Style="{StaticResource Title}"/>
+            <TextBlock Text="{Binding Message}" Foreground="{StaticResource WarnBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+
+            <UniformGrid Columns="2">
+                <Border Style="{StaticResource Card}" Margin="0,0,10,12">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,6">
+                            <Button DockPanel.Dock="Right" Content="Обновить" Style="{StaticResource GhostButton}" Command="{Binding LoadCommand}" Margin="0"/>
+                            <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        </DockPanel>
+                        <TextBlock Text="Трудозатраты за год по видам работ" Style="{StaticResource Muted}" Margin="0,0,0,6"/>
+                        <DataGrid ItemsSource="{Binding SummaryRows}" Height="230">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Вид работы" Binding="{Binding WorkTitle}" Width="*"/>
+                                <DataGridTextColumn Header="Выполнено раз" Binding="{Binding Works}" Width="105"/>
+                                <DataGridTextColumn Header="Всего минут" Binding="{Binding TotalMinutes}" Width="95"/>
+                                <DataGridTextColumn Header="Последний раз" Binding="{Binding LastText}" SortMemberPath="LastPerformed" Width="135"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Записать выполненную работу" Style="{StaticResource Muted}" Margin="0,0,0,6"/>
+                        <TextBlock Text="Вид работы" Style="{StaticResource Muted}"/>
+                        <ComboBox ItemsSource="{Binding Types}" SelectedValuePath="Code" SelectedValue="{Binding FormWorkType}" DisplayMemberPath="Title" Margin="0,0,0,6"/>
+                        <TextBlock Text="Комплектующее (необязательно)" Style="{StaticResource Muted}"/>
+                        <ComboBox ItemsSource="{Binding Components}" SelectedValuePath="Id" SelectedValue="{Binding FormComponentId}" DisplayMemberPath="Title" Margin="0,0,0,6"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                            <TextBlock Text="Длительность, мин" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox Text="{Binding FormDuration}" infra:InputMask.Kind="digits" MaxLength="4" Width="60"/>
+                        </StackPanel>
+                        <TextBlock Text="Примечание" Style="{StaticResource Muted}"/>
+                        <TextBox Text="{Binding FormNotes}" MaxLength="1000" Margin="0,0,0,8"/>
+                        <Button Content="Записать" HorizontalAlignment="Left" Command="{Binding LogCommand}"/>
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
+
+            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="Журнал выполненных работ" Style="{StaticResource Muted}" Margin="0,0,0,6"/>
+                    <DataGrid ItemsSource="{Binding Records}" Height="260">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Время" Binding="{Binding TimeText}" SortMemberPath="PerformedAt" Width="140"/>
+                            <DataGridTextColumn Header="Работа" Binding="{Binding WorkTitle}" Width="190"/>
+                            <DataGridTextColumn Header="Исполнитель" Binding="{Binding AdminLogin}" Width="100"/>
+                            <DataGridTextColumn Header="Комплектующее" Binding="{Binding ComponentModel}" Width="190"/>
+                            <DataGridTextColumn Header="Мин" Binding="{Binding DurationMin}" Width="50"/>
+                            <DataGridTextColumn Header="Примечание" Binding="{Binding Notes}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

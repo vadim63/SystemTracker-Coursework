@@ -1,0 +1,75 @@
+<Window x:Class="SystemTracker.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:SystemTracker.ViewModels"
+        xmlns:v="clr-namespace:SystemTracker.Views"
+        Title="Учёт состояния ресурсов ПК" Width="1280" Height="800" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource BgBrush}" FontFamily="Segoe UI">
+    <Window.Resources>
+        <DataTemplate DataType="{x:Type vm:DashboardViewModel}"><v:DashboardView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ProcessesViewModel}"><v:ProcessesView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:NetworkViewModel}"><v:NetworkView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DisksViewModel}"><v:DisksView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:HistoryViewModel}"><v:HistoryView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:ReportsViewModel}"><v:ReportsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AlertsViewModel}"><v:AlertsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}"><v:SettingsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AdminViewModel}"><v:AdminView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:IncidentsViewModel}"><v:IncidentsView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:HardwareViewModel}"><v:HardwareView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:MaintenanceViewModel}"><v:MaintenanceView/></DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SecurityViewModel}"><v:SecurityView/></DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="230"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border Background="{StaticResource PanelBrush}" Padding="14,18">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Margin="6,0,0,18">
+                    <TextBlock Text="Системный монитор" FontSize="17" FontWeight="Bold"/>
+                    <TextBlock Text="{Binding HostName}" Style="{StaticResource Muted}" Margin="0,2,0,0"/>
+                </StackPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="6,12,0,0">
+                    <TextBlock Text="{Binding UserName}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding UserRole}" Style="{StaticResource Muted}"/>
+                </StackPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Items}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton Style="{StaticResource NavButton}" GroupName="nav" IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Icon}" Width="26" FontSize="15" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                                    <TextBlock Text="{Binding Title}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <ContentControl Grid.Column="1" Content="{Binding CurrentPage}" Margin="24,20,24,8"/>
+
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Background="{StaticResource PanelBrush}" Padding="16,6">
+            <DockPanel>
+                <Border DockPanel.Dock="Right" Background="{StaticResource CritBrush}" CornerRadius="9" Padding="9,1"
+                        Visibility="{Binding OpenAlerts, Converter={x:Static v:PositiveToVisibilityConverter.Instance}}">
+                    <TextBlock Foreground="White" FontSize="12">
+                        <Run Text="Оповещений: "/><Run Text="{Binding OpenAlerts, Mode=OneWay}"/>
+                    </TextBlock>
+                </Border>
+                <TextBlock Text="{Binding Status}" Style="{StaticResource Muted}"/>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

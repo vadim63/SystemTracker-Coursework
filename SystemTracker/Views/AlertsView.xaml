@@ -1,0 +1,28 @@
+<UserControl x:Class="SystemTracker.Views.AlertsView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:SystemTracker.Controls" xmlns:v="clr-namespace:SystemTracker.Views">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Оповещения о нагрузке" Style="{StaticResource Title}"/>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+            <Button Content="Подтвердить выбранное" Command="{Binding AcknowledgeSelectedCommand}"/>
+            <Button Content="Подтвердить все" Style="{StaticResource GhostButton}" Command="{Binding AcknowledgeAllCommand}"/>
+            <Button Content="Обновить" Style="{StaticResource GhostButton}" Command="{Binding LoadCommand}"/>
+            <TextBlock Text="{Binding Summary}" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        </StackPanel>
+        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding Selected}">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Время" Binding="{Binding TimeText}" SortMemberPath="TakenAt" Width="170"/>
+                <DataGridTemplateColumn Header="Важность" SortMemberPath="Severity" Width="140">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding SeverityText}" FontWeight="SemiBold"
+                                       Foreground="{Binding Severity, Converter={x:Static v:SeverityToBrushConverter.Instance}}"/>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="Показатель" Binding="{Binding MetricTitle}" Width="*"/>
+                <DataGridTextColumn Header="Значение" Binding="{Binding MetricValue, StringFormat={}{0:0.##}}" Width="100"/>
+                <DataGridTextColumn Header="Порог" Binding="{Binding Threshold, StringFormat={}{0:0.##}}" Width="90"/>
+                <DataGridTextColumn Header="Ед." Binding="{Binding Unit}" Width="70"/>
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>
