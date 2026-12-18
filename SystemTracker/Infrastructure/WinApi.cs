@@ -103,7 +103,7 @@ internal static class WinApi
             }
             finally { CloseHandle(token); }
         }
-        catch { return null; }
+        catch (Exception failure) { SystemTracker.Infrastructure.Log.Occasional("WinApi", failure); return null; }
         finally { CloseHandle(h); }
     }
 

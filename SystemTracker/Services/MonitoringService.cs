@@ -17,6 +17,16 @@ public sealed class MonitoringService : IDisposable
     private readonly object _procLock = new();
     private readonly List<LiveSample> _history = new();
     private CancellationTokenSource? _cts;
+    private readonly object _metricsGate = new();
+    private bool _disposed;
+    private readonly SemaphoreSlim _reschedule = new(0, 1);
+
+    public void ApplyPolicy(MonitoringPolicy policy)
+    {
+        Session.SetPolicy(policy);
+        lock (_reschedule)
+            if (_reschedule.CurrentCount == 0) _reschedule.Release();
+    }
 
     private List<ProcessItem> _procCache = new();
     private DateTime _procCacheAt = DateTime.MinValue;
@@ -44,10 +54,9 @@ public sealed class MonitoringService : IDisposable
     public async Task InitializeAsync()
     {
         var info = SystemInfoCollector.Collect();
-        info.ComputerId = await _computers.UpsertAsync(info);
-        Session.Computer = info;
+        info = info with { ComputerId = await _computers.UpsertAsync(info) };
         await _computers.SyncVolumesAsync(info.ComputerId, DiskCollector.Collect());
-        Session.Policy = await _computers.GetPolicyAsync(info.ComputerId);
+        Session.Initialize(info, await _computers.GetPolicyAsync(info.ComputerId));
         OpenAlerts = await _alerts.CountOpenAsync(info.ComputerId);
     }
 
@@ -76,7 +85,12 @@ public sealed class MonitoringService : IDisposable
             {
                 try
                 {
-                    var s = _metrics.Collect();
+                    LiveSample s;
+                    lock (_metricsGate)
+                    {
+                        if (_disposed) return;
+                        s = _metrics.Collect();
+                    }
                     Last = s;
                     lock (_lock)
                     {
@@ -97,7 +111,8 @@ public sealed class MonitoringService : IDisposable
         {
             while (!ct.IsCancellationRequested)
             {
-                await Task.Delay(TimeSpan.FromSeconds(Math.Max(1, Session.Policy.IntervalSec)), ct);
+                var delay = TimeSpan.FromSeconds(Math.Max(1, Session.Policy.IntervalSec));
+                if (await _reschedule.WaitAsync(delay, ct)) continue;
                 await SaveSnapshotAsync("auto", null);
             }
         }
@@ -108,8 +123,9 @@ public sealed class MonitoringService : IDisposable
     {
         try
         {
-            var snap = CaptureSnapshot();
-            await _snapshots.SaveAsync(Session.Computer.ComputerId, adminId, kind, snap, Session.Policy);
+            var state = Session.Current;
+            var snap = CaptureSnapshot(state.Policy);
+            await _snapshots.SaveAsync(state.Computer.ComputerId, adminId, kind, snap, state.Policy);
             OpenAlerts = await _alerts.CountOpenAsync(Session.Computer.ComputerId);
             OpenAlertsChanged?.Invoke(OpenAlerts);
             StatusChanged?.Invoke($"Снимок сохранён: {snap.TakenUtc.ToLocalTime():HH:mm:ss}", false);
@@ -117,21 +133,21 @@ public sealed class MonitoringService : IDisposable
         }
         catch (Exception ex)
         {
-            StatusChanged?.Invoke("Ошибка сохранения снимка: " + ex.Message, true);
+            StatusChanged?.Invoke("Ошибка сохранения снимка: " + Ui.Error(ex), true);
             return false;
         }
     }
 
-    public SystemSnapshot CaptureSnapshot()
+    private SystemSnapshot CaptureSnapshot(MonitoringPolicy policy)
     {
-        var procs = Session.Policy.CollectProcesses ? GetProcesses() : new List<ProcessItem>();
+        var procs = policy.CollectProcesses ? GetProcesses() : new List<ProcessItem>();
         var names = procs.GroupBy(p => p.Pid).ToDictionary(g => g.Key, g => g.First().Name);
         return new SystemSnapshot
         {
             TakenUtc = DateTime.UtcNow,
             Sample = Last,
             Processes = procs,
-            Connections = Session.Policy.CollectNetwork ? NetworkCollector.Collect(names) : new List<ConnectionItem>(),
+            Connections = policy.CollectNetwork ? NetworkCollector.Collect(names) : new List<ConnectionItem>(),
             Disks = DiskCollector.Collect(),
         };
     }
@@ -158,6 +174,11 @@ public sealed class MonitoringService : IDisposable
     public void Dispose()
     {
         Stop();
-        _metrics.Dispose();
+        lock (_metricsGate)
+        {
+            if (_disposed) return;
+            _disposed = true;
+            _metrics.Dispose();
+        }
     }
 }

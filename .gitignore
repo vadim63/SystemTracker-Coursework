@@ -1,1 +1,10 @@
 appsettings.json
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+*.log
+*.log.1
+TestResults/
+.env

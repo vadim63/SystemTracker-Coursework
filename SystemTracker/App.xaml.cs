@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using SystemTracker.Infrastructure;
 using SystemTracker.Services;
 using SystemTracker.ViewModels;
@@ -16,12 +16,22 @@ public partial class App : Application
         base.OnStartup(e);
         DispatcherUnhandledException += (_, args) =>
         {
-            Dialogs.Error("Непредвиденная ошибка: " + args.Exception.Message);
+            Dialogs.Error(Ui.Error(args.Exception));
             args.Handled = true;
         };
 
-        _settings = AppSettings.Load();
-        Db.Init(_settings);
+        try
+        {
+            _settings = AppSettings.Load();
+            Db.Init(_settings);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Startup", ex);
+            Dialogs.Error(ex is System.IO.InvalidDataException ? ex.Message : "Проверьте доступ к appsettings.json и настройки подключения.");
+            Shutdown(1);
+            return;
+        }
         ShowLogin();
     }
 

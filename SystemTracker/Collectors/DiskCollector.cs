@@ -24,7 +24,7 @@ public static class DiskCollector
                     FreeGb = Math.Round(d.AvailableFreeSpace / Gb, 2),
                 });
             }
-            catch { }
+            catch (Exception failure) { SystemTracker.Infrastructure.Log.Occasional("DiskCollector", failure); }
         }
         return list;
     }

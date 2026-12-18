@@ -8,6 +8,9 @@ namespace SystemTracker.ViewModels;
 
 public sealed partial class SettingsViewModel : PageViewModel
 {
+    private readonly MonitoringService _monitor;
+    public SettingsViewModel(MonitoringService monitor) => _monitor = monitor;
+
     private readonly ComputerRepository _repo = new();
 
     public override string Title => "Настройки";
@@ -18,6 +21,7 @@ public sealed partial class SettingsViewModel : PageViewModel
     [ObservableProperty] private bool _collectNetwork;
     [ObservableProperty] private string _message = "";
 
+    public bool CanEditRetention => Session.User.IsDbAdmin;
     public ComputerInfo Computer => Session.Computer;
 
     public override void Activate()
@@ -33,6 +37,8 @@ public sealed partial class SettingsViewModel : PageViewModel
     {
         if (IntervalSec is < 1 or > 3600) { Message = "Период сохранения — от 1 до 3600 секунд."; return; }
         if (RetentionDays is < 1 or > 3650) { Message = "Срок хранения — от 1 до 3650 суток."; return; }
+        if (!CanEditRetention && RetentionDays != Session.Policy.RetentionDays)
+        { Message = "Срок хранения меняет администратор БД."; return; }
         var policy = new MonitoringPolicy
         {
             ComputerId = Session.Computer.ComputerId, IntervalSec = IntervalSec, RetentionDays = RetentionDays,
@@ -41,7 +47,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         try
         {
             await _repo.SavePolicyAsync(policy, Session.User.AdminId);
-            Session.Policy = policy;
+            _monitor.ApplyPolicy(policy);
             Message = "Настройки сохранены и применены.";
         }
         catch (Exception ex) { Message = "Не удалось сохранить: " + Infrastructure.Ui.Error(ex); }

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SystemTracker.Data;
@@ -86,8 +86,14 @@ public sealed partial class AdminViewModel : PageViewModel
         if (!check.Ok) { Message = check.Error!; return; }
         try
         {
-            await _repo.SetPasswordAsync(Session.User.AdminId, Selected.AdminId, ResetPassword);
+            var target = Selected.AdminId;
+            await _repo.SetPasswordAsync(Session.User.AdminId, target, ResetPassword);
             ResetPassword = "";
+            if (target == Session.User.AdminId)
+            {
+                Message = "Пароль изменён. Перезапустите приложение и войдите с новым паролем.";
+                return;
+            }
             Message = "Пароль изменён.";
             await ReloadAsync();
         }
@@ -113,7 +119,7 @@ public sealed partial class AdminViewModel : PageViewModel
 
     private static void CheckPassword(Input check, string password)
     {
-        if (password.Length < 8 || password.Length > 72) check.Fail("Пароль: от 8 до 72 символов.");
+        if (password.Length < 8 || System.Text.Encoding.UTF8.GetByteCount(password) > 72) check.Fail("Пароль: от 8 символов до 72 байт UTF-8.");
         else if (password.Any(char.IsControl) || password.Any(char.IsWhiteSpace)) check.Fail("Пароль не должен содержать пробелов и служебных символов.");
         else if (!password.Any(char.IsLetter) || !password.Any(char.IsDigit)) check.Fail("Пароль должен содержать хотя бы одну букву и одну цифру.");
     }

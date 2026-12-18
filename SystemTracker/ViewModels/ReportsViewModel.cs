@@ -1,4 +1,4 @@
-﻿using System.Data;
+using System.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
@@ -71,7 +71,7 @@ public sealed partial class ReportsViewModel : PageViewModel
     }
 
     [RelayCommand]
-    private void ExportCsv() => Export("CSV (Excel)|*.csv", ".csv", ExportService.ToCsv);
+    private void ExportCsv() => Export("CSV (Excel, точка с запятой)|*.csv|CSV (UTF-8, запятая, без заголовка отчёта)|*.csv", ".csv", ExportService.ToCsv);
 
     [RelayCommand]
     private void ExportPdf() => Export("PDF|*.pdf", ".pdf", ExportService.ToPdf);
@@ -81,7 +81,13 @@ public sealed partial class ReportsViewModel : PageViewModel
         if (_last is null || _last.Table.Rows.Count == 0) { Dialogs.Info("Сначала сформируйте отчёт с данными."); return; }
         var dlg = new SaveFileDialog { Filter = filter, FileName = $"Отчёт_{DateTime.Now:yyyyMMdd_HHmm}{ext}" };
         if (dlg.ShowDialog() != true) return;
-        try { write(_last, dlg.FileName); Dialogs.Info("Файл сохранён:\n" + dlg.FileName); }
-        catch (Exception ex) { Dialogs.Error("Не удалось сохранить файл: " + ex.Message); }
+        try
+        {
+            if (ext == ".csv" && dlg.FilterIndex == 2)
+                ExportService.WriteCsv(_last, dlg.FileName, ',', false);
+            else write(_last, dlg.FileName);
+            Dialogs.Info("Файл сохранён:\n" + dlg.FileName);
+        }
+        catch (Exception ex) { Dialogs.Error("Не удалось сохранить файл: " + Infrastructure.Ui.Error(ex)); }
     }
 }

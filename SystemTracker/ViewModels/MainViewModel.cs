@@ -47,7 +47,7 @@ public sealed partial class MainViewModel : ObservableObject
             new("Инциденты", "✎", () => new IncidentsViewModel(), Select),
             new("Оборудование", "▦", () => new HardwareViewModel(), Select),
             new("Обслуживание", "✓", () => new MaintenanceViewModel(), Select),
-            new("Настройки", "⚙", () => new SettingsViewModel(), Select),
+            new("Настройки", "⚙", () => new SettingsViewModel(monitoring), Select),
         };
         if (Session.User.IsDbAdmin)
         {

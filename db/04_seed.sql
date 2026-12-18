@@ -16,12 +16,12 @@ INSERT INTO metric_types (code, title, unit, warn_threshold, crit_threshold) VAL
  ('NET_SENT',      'Исходящий сетевой трафик',       'КБ/с', 20000, 80000);
 
 INSERT INTO administrators (role_id, login, password_hash, full_name, email)
-SELECT role_id, 'dba', public.crypt('Dba#2026', public.gen_salt('bf')),
+SELECT role_id, 'dba', public.crypt('Dba#2026', public.gen_salt('bf', 11)),
        'Администратор БД (тестовая запись)', 'dba@example.local'
 FROM roles WHERE code = 'dbadmin';
 
 INSERT INTO administrators (role_id, login, password_hash, full_name, email)
-SELECT role_id, 'sysadmin', public.crypt('Sys#2026', public.gen_salt('bf')),
+SELECT role_id, 'sysadmin', public.crypt('Sys#2026', public.gen_salt('bf', 11)),
        'Качьянов Вадим Дмитриевич', 'sysadmin@example.local'
 FROM roles WHERE code = 'sysadmin';
 

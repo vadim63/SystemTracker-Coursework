@@ -5,13 +5,14 @@ public sealed class UserSession
     public int AdminId { get; init; }
     public string FullName { get; init; } = "";
     public string RoleCode { get; init; } = "";
+    public bool CanKillProcesses => RoleCode == "sysadmin" && AdminId > 0;
     public bool IsDbAdmin => RoleCode == "dbadmin";
     public string RoleTitle => IsDbAdmin ? "Администратор БД" : "Системный администратор";
 }
 
-public sealed class ComputerInfo
+public sealed record ComputerInfo
 {
-    public int ComputerId { get; set; }
+    public int ComputerId { get; init; }
     public string HostName { get; init; } = "";
     public string OsName { get; init; } = "";
     public string OsVersion { get; init; } = "";
@@ -24,11 +25,11 @@ public sealed class ComputerInfo
 
 public sealed class MonitoringPolicy
 {
-    public int ComputerId { get; set; }
-    public int IntervalSec { get; set; } = 10;
-    public int RetentionDays { get; set; } = 30;
-    public bool CollectProcesses { get; set; } = true;
-    public bool CollectNetwork { get; set; } = true;
+    public int ComputerId { get; init; }
+    public int IntervalSec { get; init; } = 10;
+    public int RetentionDays { get; init; } = 30;
+    public bool CollectProcesses { get; init; } = true;
+    public bool CollectNetwork { get; init; } = true;
 }
 
 public sealed class LiveSample
@@ -46,6 +47,7 @@ public sealed class LiveSample
 
 public sealed class ProcessItem
 {
+    public DateTime Started { get; init; }
     public int Pid { get; init; }
     public string Name { get; init; } = "";
     public string Path { get; init; } = "";

@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using Npgsql;
 
 namespace SystemTracker.Infrastructure;
@@ -19,7 +19,14 @@ public static class Ui
 
     public static string Error(Exception ex)
     {
-        if (ex is not PostgresException pg) return ex.Message.Replace("\r", "").Split('\n')[0];
+        Log.Error("UI", ex);
+        if (ex is not PostgresException pg) return ex switch
+        {
+            NpgsqlException or TimeoutException => "Нет связи с PostgreSQL. Проверьте сервер и настройки подключения.",
+            UnauthorizedAccessException => "Недостаточно прав доступа.",
+            System.IO.IOException => "Не удалось прочитать или записать файл.",
+            _ => "Операция не выполнена. Подробности в журнале SystemTracker."
+        };
         if (pg.ConstraintName is not null && Constraints.TryGetValue(pg.ConstraintName, out var text)) return text;
         return pg.SqlState switch
         {
@@ -31,8 +38,11 @@ public static class Ui
             "22007" or "22008" => "Неверная дата.",
             "22P02" => "Значение имеет неверный формат.",
             "23514" when pg.ConstraintName is not null => "Введённые данные не прошли проверку базы данных.",
-            "42501" => "Недостаточно прав для этой операции.",
-            _ => pg.MessageText,
+            "42501" => "Недостаточно прав или сеанс истёк. Повторите вход.",
+            "28P01" => "Проверьте имя и пароль роли PostgreSQL.",
+            "42883" or "42P01" => "Проверьте версию схемы базы данных и установку обновлений.",
+            "23514" or "P0001" => "Операция нарушает правила базы данных. Проверьте значения и состояние записи.",
+            _ => "Ошибка базы данных. Подробности в журнале SystemTracker.",
         };
     }
 

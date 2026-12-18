@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -106,7 +106,7 @@ public sealed partial class HistoryViewModel : PageViewModel
     {
         if (await _mon.SaveSnapshotAsync("manual", Session.User.AdminId))
         {
-            try { await new AdminRepository().LogActionAsync(Session.User.AdminId, Session.Computer.ComputerId, "manual_snapshot", null, null, true, null); } catch { }
+            try { await new AdminRepository().LogActionAsync(Session.User.AdminId, Session.Computer.ComputerId, "manual_snapshot", null, null, true, null); } catch (Exception ex) { Infrastructure.Log.Error("Audit.Snapshot", ex); Dialogs.Error("Снимок сохранён, но запись в журнал действий не удалась."); }
             await LoadAsync();
         }
         else Dialogs.Error("Снимок не сохранён. Подробности — в строке состояния.");

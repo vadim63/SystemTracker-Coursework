@@ -5,6 +5,7 @@
 BEGIN;
 \ir 01_schema.sql
 \ir 02_triggers.sql
+\ir 11_sessions.sql
 \ir 03_routines.sql
 \ir 08_inventory.sql
 \ir 04_seed.sql

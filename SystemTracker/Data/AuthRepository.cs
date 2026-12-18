@@ -7,6 +7,7 @@ public sealed class AuthRepository
 {
     private sealed class AuthRow
     {
+        public string? Token { get; init; }
         public int OAdminId { get; init; }
         public string OFullName { get; init; } = "";
         public string ORoleCode { get; init; } = "";
@@ -15,8 +16,9 @@ public sealed class AuthRepository
     public async Task<UserSession?> AuthenticateAsync(string login, string password)
     {
         var row = await Db.QueryFirstAsync<AuthRow>(
-            "SELECT o_admin_id, o_full_name::text AS o_full_name, o_role_code::text AS o_role_code " +
+            "SELECT current_setting('tracker.token', true) AS token, o_admin_id, o_full_name::text AS o_full_name, o_role_code::text AS o_role_code " +
             "FROM fn_authenticate(@login, @password)", new { login, password });
+        Db.SetToken(row?.Token);
         return row is null ? null : new UserSession { AdminId = row.OAdminId, FullName = row.OFullName, RoleCode = row.ORoleCode };
     }
 

@@ -1,23 +1,25 @@
 SET search_path TO tracker, public;
 
 CREATE OR REPLACE FUNCTION fn_is_dbadmin(p_admin_id int) RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = tracker, public AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, tracker, pg_temp AS $$
     SELECT EXISTS (SELECT 1
                    FROM administrators a
                    JOIN roles r ON r.role_id = a.role_id
-                   WHERE a.admin_id = p_admin_id AND a.is_active AND r.code = 'dbadmin');
+                   WHERE a.admin_id = p_admin_id AND fn_actor_matches(p_admin_id) AND a.is_active AND r.code = 'dbadmin');
 $$;
 
 CREATE OR REPLACE FUNCTION fn_authenticate(p_login varchar, p_password text)
 RETURNS TABLE (o_admin_id int, o_full_name varchar, o_role_code varchar)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = tracker, public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, tracker, pg_temp AS $$
 DECLARE
     a        administrators%ROWTYPE;
     v_role   varchar(20);
+    v_token text;
     c_max    constant smallint := 5;
     c_lock   constant interval := interval '15 minutes';
 BEGIN
-    SELECT * INTO a FROM administrators WHERE login = p_login;
+    PERFORM set_config('tracker.token', '', false);
+    SELECT * INTO a FROM administrators WHERE login = p_login FOR UPDATE;
 
     IF NOT FOUND THEN
         INSERT INTO login_attempts (login, admin_id, is_success, reason)
@@ -37,13 +39,18 @@ BEGIN
         RETURN;
     END IF;
 
-    IF a.password_hash = public.crypt(p_password, a.password_hash) THEN
+    IF octet_length(p_password) <= 72 AND a.password_hash = public.crypt(p_password, a.password_hash) THEN
         UPDATE administrators
         SET last_login_at = now(), failed_logins = 0, locked_until = NULL
         WHERE admin_id = a.admin_id;
         INSERT INTO login_attempts (login, admin_id, is_success, reason)
         VALUES (a.login, a.admin_id, true, 'ok');
         SELECT r.code INTO v_role FROM roles r WHERE r.role_id = a.role_id;
+        DELETE FROM app_sessions WHERE expires_at <= clock_timestamp();
+        v_token := encode(public.gen_random_bytes(32), 'hex');
+        INSERT INTO app_sessions(token_hash, admin_id)
+        VALUES (public.digest(v_token, 'sha256'), a.admin_id);
+        PERFORM set_config('tracker.token', v_token, false);
         o_admin_id := a.admin_id; o_full_name := a.full_name; o_role_code := v_role;
         RETURN NEXT;
         RETURN;
@@ -64,14 +71,14 @@ END $$;
 
 CREATE OR REPLACE FUNCTION fn_login_state(p_login varchar)
 RETURNS TABLE (o_locked_until timestamptz, o_failed_logins smallint)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = tracker, public AS $$
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, tracker, pg_temp AS $$
     SELECT locked_until, failed_logins FROM administrators
     WHERE login = p_login AND locked_until > now();
 $$;
 
 CREATE OR REPLACE FUNCTION fn_unlock_admin(p_actor int, p_admin_id int)
 RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = tracker, public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, tracker, pg_temp AS $$
 BEGIN
     IF NOT fn_is_dbadmin(p_actor) THEN
         RAISE EXCEPTION 'Недостаточно прав: операция доступна администратору БД' USING ERRCODE = '42501';
@@ -84,7 +91,7 @@ END $$;
 CREATE OR REPLACE FUNCTION fn_create_admin(p_actor int, p_login varchar, p_password text,
                                            p_full_name varchar, p_email varchar, p_role_code varchar)
 RETURNS int
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = tracker, public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, tracker, pg_temp AS $$
 DECLARE
     v_role smallint;
     v_id   int;
@@ -92,8 +99,8 @@ BEGIN
     IF NOT fn_is_dbadmin(p_actor) THEN
         RAISE EXCEPTION 'Недостаточно прав: операция доступна администратору БД' USING ERRCODE = '42501';
     END IF;
-    IF length(p_password) < 8 THEN
-        RAISE EXCEPTION 'Пароль должен содержать не менее 8 символов' USING ERRCODE = '23514';
+    IF p_password IS NULL OR length(p_password) < 8 OR octet_length(p_password) > 72 THEN
+        RAISE EXCEPTION 'Пароль должен содержать не менее 8 символов и не более 72 байт' USING ERRCODE = '23514';
     END IF;
     SELECT role_id INTO v_role FROM roles WHERE code = p_role_code;
     IF v_role IS NULL THEN
@@ -101,7 +108,7 @@ BEGIN
     END IF;
 
     INSERT INTO administrators (role_id, login, password_hash, full_name, email)
-    VALUES (v_role, p_login, public.crypt(p_password, public.gen_salt('bf')),
+    VALUES (v_role, p_login, public.crypt(p_password, public.gen_salt('bf', 11)),
             p_full_name, NULLIF(btrim(p_email), ''))
     RETURNING admin_id INTO v_id;
 
@@ -112,35 +119,35 @@ END $$;
 
 CREATE OR REPLACE FUNCTION fn_set_admin_password(p_actor int, p_admin_id int, p_new_password text)
 RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = tracker, public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, tracker, pg_temp AS $$
 BEGIN
     IF NOT fn_is_dbadmin(p_actor) THEN
         RAISE EXCEPTION 'Недостаточно прав: операция доступна администратору БД' USING ERRCODE = '42501';
     END IF;
-    IF length(p_new_password) < 8 THEN
-        RAISE EXCEPTION 'Пароль должен содержать не менее 8 символов' USING ERRCODE = '23514';
+    IF p_new_password IS NULL OR length(p_new_password) < 8 OR octet_length(p_new_password) > 72 THEN
+        RAISE EXCEPTION 'Пароль должен содержать не менее 8 символов и не более 72 байт' USING ERRCODE = '23514';
     END IF;
-    UPDATE administrators
-    SET password_hash = public.crypt(p_new_password, public.gen_salt('bf'))
-    WHERE admin_id = p_admin_id;
-
     INSERT INTO admin_actions (admin_id, action_type, details)
     VALUES (p_actor, 'user_management', format('Сброшен пароль пользователя с кодом %s', p_admin_id));
+
+    UPDATE administrators
+    SET password_hash = public.crypt(p_new_password, public.gen_salt('bf', 11))
+    WHERE admin_id = p_admin_id;
 END $$;
 
 CREATE OR REPLACE FUNCTION fn_set_admin_active(p_actor int, p_admin_id int, p_active boolean)
 RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = tracker, public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, tracker, pg_temp AS $$
 BEGIN
     IF NOT fn_is_dbadmin(p_actor) THEN
         RAISE EXCEPTION 'Недостаточно прав: операция доступна администратору БД' USING ERRCODE = '42501';
     END IF;
-    UPDATE administrators SET is_active = p_active WHERE admin_id = p_admin_id;
-
     INSERT INTO admin_actions (admin_id, action_type, details)
     VALUES (p_actor, 'user_management',
             format('Пользователь с кодом %s: %s', p_admin_id,
                    CASE WHEN p_active THEN 'активирован' ELSE 'заблокирован' END));
+
+    UPDATE administrators SET is_active = p_active WHERE admin_id = p_admin_id;
 END $$;
 
 CREATE OR REPLACE FUNCTION fn_upsert_computer(p_host varchar, p_os_name varchar, p_os_version varchar,
@@ -151,6 +158,7 @@ LANGUAGE plpgsql AS $$
 DECLARE
     v_id int;
 BEGIN
+    PERFORM fn_require_actor(NULL);
     SELECT computer_id INTO v_id FROM computers WHERE host_name = p_host;
     IF v_id IS NULL THEN
         SELECT min(computer_id) INTO v_id FROM computers WHERE is_active
@@ -177,6 +185,7 @@ LANGUAGE plpgsql AS $$
 DECLARE
     v_cnt int;
 BEGIN
+    PERFORM fn_require_actor(NULL);
     INSERT INTO disk_volumes (computer_id, mount_point, label, file_system, total_gb)
     SELECT p_computer_id, v.mount_point, COALESCE(v.label, ''), COALESCE(v.file_system, ''), v.total_gb
     FROM jsonb_to_recordset(COALESCE(p_volumes, '[]'::jsonb))
@@ -198,6 +207,7 @@ LANGUAGE plpgsql AS $$
 DECLARE
     v_id bigint;
 BEGIN
+    PERFORM fn_require_actor(p_admin_id);
     INSERT INTO snapshots (computer_id, admin_id, taken_at, kind)
     VALUES (p_computer_id, p_admin_id, COALESCE(p_taken_at, now()), COALESCE(p_kind, 'auto'))
     RETURNING snapshot_id INTO v_id;
@@ -252,10 +262,15 @@ $$;
 
 CREATE OR REPLACE PROCEDURE sp_log_action(p_admin_id int, p_computer_id int, p_type varchar,
                                           p_pid int, p_name varchar, p_success boolean, p_details text)
-LANGUAGE sql AS $$
+LANGUAGE plpgsql AS $$
+BEGIN
+    PERFORM fn_require_actor(p_admin_id);
+    IF p_type NOT IN ('kill_process','manual_snapshot') THEN
+        RAISE EXCEPTION 'Invalid action' USING ERRCODE = '42501';
+    END IF;
     INSERT INTO admin_actions (admin_id, computer_id, action_type, target_pid, target_name, is_success, details)
     VALUES (p_admin_id, p_computer_id, p_type, p_pid, p_name, COALESCE(p_success, true), p_details);
-$$;
+END $$;
 
 CREATE OR REPLACE PROCEDURE sp_acknowledge_alerts(p_admin_id int, p_computer_id int DEFAULT NULL,
                                                   p_alert_id bigint DEFAULT NULL)
@@ -263,6 +278,7 @@ LANGUAGE plpgsql AS $$
 DECLARE
     v_cnt int;
 BEGIN
+    PERFORM fn_require_actor(p_admin_id);
     UPDATE load_alerts a
     SET acknowledged_by = p_admin_id, acknowledged_at = now()
     FROM snapshots s
@@ -280,7 +296,7 @@ END $$;
 
 CREATE OR REPLACE PROCEDURE sp_archive_old_snapshots(p_admin_id int, p_computer_id int DEFAULT NULL,
                                                      p_older_than_days int DEFAULT NULL)
-LANGUAGE plpgsql SECURITY DEFINER SET search_path = tracker, public AS $$
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, tracker, pg_temp AS $$
 DECLARE
     r          record;
     v_cut      timestamptz;

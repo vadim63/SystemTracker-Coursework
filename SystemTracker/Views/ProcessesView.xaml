@@ -1,9 +1,9 @@
-﻿<UserControl x:Class="SystemTracker.Views.ProcessesView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:SystemTracker.Controls" xmlns:v="clr-namespace:SystemTracker.Views">
+<UserControl x:Class="SystemTracker.Views.ProcessesView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:SystemTracker.Controls" xmlns:v="clr-namespace:SystemTracker.Views">
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Text="Процессы" Style="{StaticResource Title}"/>
         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
             <Button DockPanel.Dock="Right" Content="Завершить процесс" Style="{StaticResource DangerButton}" Margin="12,0,0,0"
-                    Command="{Binding KillCommand}" IsEnabled="{Binding Selected, Converter={x:Static v:NotNullConverter.Instance}}"/>
+                    Command="{Binding KillCommand}"/>
             <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" ToolTip="Поиск по имени, владельцу или PID"/>
         </DockPanel>
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Style="{StaticResource Muted}" Margin="0,8,0,0"/>

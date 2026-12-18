@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="SystemTracker.Views.SettingsView" xmlns:infra="clr-namespace:SystemTracker.Infrastructure" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:SystemTracker.Controls" xmlns:v="clr-namespace:SystemTracker.Views">
+<UserControl x:Class="SystemTracker.Views.SettingsView" xmlns:infra="clr-namespace:SystemTracker.Infrastructure" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:c="clr-namespace:SystemTracker.Controls" xmlns:v="clr-namespace:SystemTracker.Views">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel MaxWidth="760" HorizontalAlignment="Left">
             <TextBlock Text="Настройки мониторинга" Style="{StaticResource Title}"/>
@@ -11,7 +11,7 @@
                     <TextBlock Text="Период сохранения снимков, с" VerticalAlignment="Center" Margin="0,6"/>
                     <TextBox Grid.Column="1" Text="{Binding IntervalSec, UpdateSourceTrigger=PropertyChanged}" infra:InputMask.Kind="digits" MaxLength="4" Width="100" HorizontalAlignment="Left" Margin="0,4"/>
                     <TextBlock Grid.Row="1" Text="Срок хранения детальных данных, сут." VerticalAlignment="Center" Margin="0,6"/>
-                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RetentionDays, UpdateSourceTrigger=PropertyChanged}" infra:InputMask.Kind="digits" MaxLength="4" Width="100" HorizontalAlignment="Left" Margin="0,4"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" IsEnabled="{Binding CanEditRetention}" Text="{Binding RetentionDays, UpdateSourceTrigger=PropertyChanged}" infra:InputMask.Kind="digits" MaxLength="4" Width="100" HorizontalAlignment="Left" Margin="0,4"/>
                     <CheckBox Grid.Row="2" Grid.ColumnSpan="2" Content="Сохранять сведения о процессах" IsChecked="{Binding CollectProcesses}"/>
                     <CheckBox Grid.Row="3" Grid.ColumnSpan="2" Content="Сохранять сетевые соединения" IsChecked="{Binding CollectNetwork}"/>
                 </Grid>

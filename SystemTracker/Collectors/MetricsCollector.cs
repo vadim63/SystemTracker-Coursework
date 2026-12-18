@@ -25,7 +25,7 @@ public sealed class MetricsCollector : IDisposable
     private static PerformanceCounter? Create(string name)
     {
         try { return new PerformanceCounter("PhysicalDisk", name, "_Total", true); }
-        catch { return null; }
+        catch (Exception failure) { SystemTracker.Infrastructure.Log.Occasional("MetricsCollector", failure); return null; }
     }
 
     public LiveSample Collect()
@@ -63,7 +63,7 @@ public sealed class MetricsCollector : IDisposable
     private static double Safe(PerformanceCounter? c)
     {
         try { return c?.NextValue() ?? 0; }
-        catch { return 0; }
+        catch (Exception failure) { SystemTracker.Infrastructure.Log.Occasional("MetricsCollector", failure); return 0; }
     }
 
     private static (long Recv, long Sent) ReadNetworkBytes()
@@ -79,7 +79,7 @@ public sealed class MetricsCollector : IDisposable
                 r += st.BytesReceived;
                 s += st.BytesSent;
             }
-            catch { }
+            catch (Exception failure) { SystemTracker.Infrastructure.Log.Occasional("MetricsCollector", failure); }
         }
         return (r, s);
     }

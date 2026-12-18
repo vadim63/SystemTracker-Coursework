@@ -11,7 +11,7 @@ public sealed class AuthService
     {
         if (string.IsNullOrWhiteSpace(login) || string.IsNullOrEmpty(password)) return null;
         var user = await _repo.AuthenticateAsync(login.Trim(), password);
-        if (user is not null) Session.User = user;
+        if (user is not null) Session.Begin(user);
         return user;
     }
 

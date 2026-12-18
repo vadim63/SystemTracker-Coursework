@@ -31,7 +31,7 @@ public static class SystemInfoCollector
                 break;
             }
         }
-        catch { }
+        catch (Exception failure) { SystemTracker.Infrastructure.Log.Occasional("SystemInfoCollector", failure); }
 
         var ram = (int)(WinApi.GetMemoryStatus().TotalPhys / (1024 * 1024));
         return new ComputerInfo

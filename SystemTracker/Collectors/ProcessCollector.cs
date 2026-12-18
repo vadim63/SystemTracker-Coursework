@@ -33,7 +33,7 @@ public sealed class ProcessCollector
                     DateTime start;
                     TimeSpan cpuTime;
                     try { start = p.StartTime; cpuTime = p.TotalProcessorTime; }
-                    catch { start = DateTime.MinValue; cpuTime = TimeSpan.Zero; }
+                    catch (Exception failure) { SystemTracker.Infrastructure.Log.Occasional("ProcessCollector", failure); start = DateTime.MinValue; cpuTime = TimeSpan.Zero; }
 
                     ulong read = 0, write = 0;
                     var info = GetStatic(pid, start, ref read, ref write);
@@ -49,7 +49,7 @@ public sealed class ProcessCollector
 
                     list.Add(new ProcessItem
                     {
-                        Pid = pid,
+                        Pid = pid, Started = start,
                         Name = p.ProcessName,
                         Path = info.Path,
                         Owner = info.Owner,
@@ -60,7 +60,7 @@ public sealed class ProcessCollector
                         Threads = p.Threads.Count,
                     });
                 }
-                catch { }
+                catch (Exception failure) { SystemTracker.Infrastructure.Log.Occasional("ProcessCollector", failure); }
             }
         }
 
